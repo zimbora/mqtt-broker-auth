@@ -12,6 +12,7 @@ on:
   pull_request:
     branches:
       - main
+    types: [opened, synchronize, reopened]
 
 jobs:
   build:
@@ -20,6 +21,21 @@ jobs:
     steps:
     - name: Check out the repo
       uses: actions/checkout@v3
+
+    - name: Set up Node.js
+      if: github.event_name == 'pull_request'
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: 'npm'
+
+    - name: Install dependencies
+      if: github.event_name == 'pull_request'
+      run: npm ci
+
+    - name: Run tests
+      if: github.event_name == 'pull_request'
+      run: npm test
 
     - name: Get the version
       id: get_version
