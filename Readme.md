@@ -16,6 +16,7 @@ If an account is registered with level 4/5, that account has full access.\
 Otherwise, the access must be checked through table `permissions`
 
 ### Devices and Clients
+Devices and clients must be registered and provide valid credentials to connect; otherwise the broker rejects and closes the connection.\
 The registered `clientId` is used to check if a subscription or a publish are authorized for the respective topics.\
 A `device` will only be allowed to publish on it's own topic and it must contains `uid:`.
 This `uid:` identifies the device referred on the topic and is used to check if a

@@ -68,47 +68,25 @@ function startAedes(){
       return callback(error, false);
     }
 
-    let authorized = await auth.checkUser(user_type,password);
-    if(authorized){
-
-      if(user_type == 'device'){
-        // password can be used here to validate device
-
-        // check if device is registered
-        const registeredDevice = await auth.checkDevice(client.id);
-        if(registeredDevice){
-          console.log(`device ${client.id} authorized`);
-          return callback(null, true);
+    let allowed = false;
+    try {
+      const authorized = await auth.checkUser(user_type,password);
+      if(authorized){
+        if(user_type == 'device'){
+          allowed = !!(await auth.checkDevice(client.id));
+          console.log(`device ${client.id} ${allowed ? 'authorized' : 'not registered'}`);
+        }else if(user_type == 'client'){
+          allowed = !!(await auth.checkClient(client.id));
+          console.log(`client ${client.id} ${allowed ? 'authorized' : 'not registered'}`);
         }else{
-          console.log(`device ${client.id} not registered`);
-          return callback(null, true);
+          allowed = authorized.level >= 4;
         }
       }
-
-      if(user_type == 'client'){
-        // password can be used here to validate client
-
-        // check if client is registered
-        const registeredClient = await auth.checkClient(client.id);
-        if(registeredClient){
-          console.log(`client ${client.id} authorized`);
-          return callback(null, true);
-        }else{
-          console.log(`client ${client.id} not registered`);
-          return callback(null, true);
-        }
-      }
-
-      if(authorized.level >= 4){
-        // user is always authorized to access mqtt broker
-        return callback(null, true);
-      }
-
-    }else{
-      console.log('Error ! Authentication failed.')
-      const error = new Error('Authentication Failed!! Invalid user credentials: '+user_type+'@'+password);
-      return callback(error, false);
+    } catch (err) {
+      console.log('Error ! Authentication failed.');
     }
+
+    return callback(null, allowed);
   }
 
   // authorizing client to subscribe on a message topic
