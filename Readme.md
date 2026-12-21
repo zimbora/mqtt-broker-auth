@@ -8,20 +8,50 @@ MQTT broker working in cluster mode. Number of workers can be set using WORKERS 
 
 ## Working mode
 
-### Users
-This program uses a mysql database to check users access and permissions
+The broker starts `WORKERS` worker processes (3 by default), replacing workers
+that exit. Each worker accepts MQTT over TCP on `MQTT_PORT` (1883 by default)
+and MQTT over WebSocket on `WS_PORT` (8888 by default). Workers use Redis or
+MongoDB for message distribution and persistence, and MySQL for authentication
+and authorization. Kafka forwarding is optional; see [Kafka integration](KAFKA_INTEGRATION.md).
 
-On table `users` are the authorized accounts to access MQTT broker.\
-If an account is registered with level 4/5, that account has full access.\
-Otherwise, the access must be checked through table `permissions`
+### Connection authentication and passwords
 
-### Devices and Clients
-The registered `clientId` is used to check if a subscription or a publish are authorized for the respective topics.\
-A `device` will only be allowed to publish on it's own topic and it must contains `uid:`.
-This `uid:` identifies the device referred on the topic and is used to check if a
-`clientId` has permission to write on the topic. Those privileges are defined in `permissions` table.\
-If the `level` of `clientId` is >= 3 publish and subscribe on the respective topic are granted\
-If the `level` of `clientId` is >= 1 and < 3 only subscribe on the respective topic is granted
+The MQTT username is a user **type** in the MySQL `users` table. On connection,
+the supplied MQTT password is compared directly with `users.password` for that
+type; the broker does not hash the supplied password or verify a password hash.
+For the `device` type, the MQTT client ID must also match `devices.uid`. For the
+`client` type, it must match `clients.nick`. Other user types are accepted at
+connection only when their user level is at least 4. Device and client
+credentials are therefore shared by user type, not checked against an
+individual device's `psk` or a separate client password.
+
+The MQTT password is distinct from `DB_PWD`, which the broker uses to connect
+to MySQL. Topic authorization looks up the user level by type and does not
+recheck the MQTT password.
+
+The broker's MQTT and WebSocket listeners do not provide TLS. Protect them with
+a TLS-terminating proxy and avoid exposing the unencrypted connections or
+database to untrusted networks.
+
+### Publish and subscribe authorization
+
+Topics are interpreted as `<project>/<device-uid>/...`: the first segment is
+the project name and the second is the device UID. There is no `uid:` prefix
+requirement. The broker checks authorization separately for each publish and
+subscription:
+
+- User level 5 permits both operations, except publishing to reserved `$SYS`
+  topics.
+- User level 4 attempts to check `projectPermissions` for the client and
+  project. The current client lookup returns `client_id`, but this check uses
+  `client.id`, so project access may not be granted as intended.
+- For other levels, a `device` may publish or subscribe when the topic UID
+  matches the project's configured UID prefix and length and exists in
+  `devices`. This check does not compare the topic UID with the connecting
+  device's client ID.
+- For other levels, a `client` needs an entry in `permissions` for its client ID
+  and the topic's device UID. Permission level greater than 0 permits
+  subscription; level greater than 1 permits publishing.
 
 ## Dependencies
 
