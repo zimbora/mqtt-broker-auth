@@ -4,7 +4,11 @@
 MQTT broker working in cluster mode. Number of workers can be set using WORKERS var env.
 
 ## TODO
-- MQTTS
+- Implement TLS for MQTT and WebSocket connections (MQTTS/WSS).
+- Fix and test level-4 project authorization using the client ID returned by the database lookup.
+- Replace shared user-type MQTT passwords with securely stored, per-client/device credentials, and verify credentials during authorization.
+- Add a maintained MySQL schema and migration/setup instructions to this repository.
+- Add broker-level tests for connection authentication and publish/subscribe authorization.
 
 ## Working mode
 
