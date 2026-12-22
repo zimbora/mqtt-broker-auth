@@ -23,6 +23,10 @@ This `uid:` identifies the device referred on the topic and is used to check if 
 If the `level` of `clientId` is >= 3 publish and subscribe on the respective topic are granted\
 If the `level` of `clientId` is >= 1 and < 3 only subscribe on the respective topic is granted
 
+Unauthorized publishes are silently discarded without closing the MQTT connection.
+QoS 1/2 acknowledgments confirm protocol processing, not permission to publish.
+Discarded messages are not delivered to subscribers, retained, or forwarded to Kafka.
+
 ## Dependencies
 
 - mysql8.0
