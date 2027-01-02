@@ -7,6 +7,7 @@ const { cpus } = require('os')
 var config = require('./config');
 var auth = require('./src/auth/auth.js');
 var kafka = require('./src/kafka/kafka.js');
+const { markDropped, installPublishDrop } = require('./src/mqtt/drop-unauthorized.js');
 //var device = require('./src/device/device.js');
 
 // websocket
@@ -128,6 +129,8 @@ async function startAedes(){
     }
   }
 
+  installPublishDrop(aedes)
+
   // authorizing client to publish on a message topic
   aedes.authorizePublish = async (client, packet, callback) => {
     if (packet.topic.startsWith("$SYS")) {
@@ -146,7 +149,9 @@ async function startAedes(){
       return callback(null);
     }else{
       console.log(`${client.id} not authorized to publish on topic: ${packet.topic}`);
-      return callback(new Error('You are not authorized to publish on this message topic.'));
+      // drop the message but keep the client connected
+      markDropped(packet);
+      return callback(null);
     }
     
   }
