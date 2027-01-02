@@ -1,6 +1,6 @@
 {
   "name": "mqtt_broker_auth",
-  "version": "1.0.5",
+  "version": "1.1.0",
   "description": "",
   "main": "index.js",
   "scripts": {
@@ -24,23 +24,32 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "aedes": "^0.48.1",
-    "aedes-persistence-mongodb": "^9.1.1",
-    "aedes-persistence-redis": "^9.0.2",
+    "aedes": "^2.1.0",
+    "aedes-persistence-mongodb": "^9.5.0",
+    "aedes-persistence-redis": "^11.2.2",
     "async": "^3.2.4",
     "cluster": "^0.7.7",
     "kafkajs": "^2.2.4",
     "moment": "^2.29.4",
-    "mqemitter-mongodb": "^8.1.0",
-    "mqemitter-redis": "^5.1.0",
+    "mqemitter-mongodb": "^9.1.0",
+    "mqemitter-redis": "^8.0.0",
     "mysql2": "^3.2.0",
     "net": "^1.0.2",
     "websocket-stream": "^5.3.0"
   },
   "devDependencies": {
     "chai": "^6.2.2",
-    "mocha": "^11.8.0",
-    "nyc": "^18.0.0",
+    "mocha": "^12.0.3",
+    "nyc": "^17.1.0",
     "sinon": "^22.1.0"
+  },
+  "overrides": {
+    "glob": "^15.0.5",
+    "minimatch": "^11.0.13",
+    "mongodb": "^7.10.0",
+    "uuid": "^11.1.1",
+    "nyc": {
+      "glob": "^7.2.3"
+    }
   }
 }

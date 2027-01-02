@@ -1,5 +1,13 @@
 # Changelog
 
+# 1.1.0
+	Dependency upgrade (npm audit: 0 vulnerabilities)
+		- aedes 0.48 -> 2.x (async `Aedes.createBroker`), persistence/mqemitter upgrades, mongodb 7
+		- Node 22 in Dockerfile and workflows; mocha 12, nyc 17 (glob 7 scoped to nyc)
+	Unauthorized publishes no longer disconnect the client
+		The message is dropped (not delivered, not sent to Kafka) and the client is acked normally.
+		Missing clientId/user/password and `$SYS` publishes still disconnect.
+
 # 1.0.5
 	!!temporary: dispatch packets to a different kafka topic
 		If project is freeRTOS2 and packets keyword is detected as 3rd subpath, sends topic to a special topic inlocMsgsSniffed.

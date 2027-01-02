@@ -1,6 +1,6 @@
 // mqtt
 const cluster = require('cluster')
-const Aedes = require('aedes');
+const { Aedes } = require('aedes');
 const { createServer } = require('net');
 const { cpus } = require('os')
 
@@ -39,9 +39,10 @@ const persistence = config.persistence === 'redis'
     }
   })
 
-function startAedes(){
+async function startAedes(){
 
-  const aedes = Aedes({
+  // aedes 2.x: the broker is created asynchronously (persistence setup)
+  const aedes = await Aedes.createBroker({
     id: 'BROKER_' + cluster.worker.id,
     mq,
     persistence
@@ -292,5 +293,8 @@ if (cluster.isMaster) {
     cluster.fork()
   })
 } else {
-  startAedes()
+  startAedes().catch((error) => {
+    console.error('Failed to start broker:', error)
+    process.exit(1)
+  })
 }

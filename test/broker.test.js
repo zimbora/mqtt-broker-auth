@@ -6,7 +6,7 @@ const { createServer, connect } = require('net');
 const { join } = require('path');
 const { runInNewContext } = require('vm');
 const { EventEmitter, once } = require('events');
-const Aedes = require('aedes');
+const { Aedes } = require('aedes');
 const mqtt = require('mqtt-packet');
 const sinon = require('sinon');
 
@@ -24,10 +24,20 @@ describe('broker publish authorization', () => {
       init: async () => {},
       publishMessage: sinon.stub().resolves(),
     };
+    let brokerReady;
+    const ready = new Promise((resolve) => { brokerReady = resolve; });
     const listener = { on() {}, listen() {} };
     const mocks = {
       cluster: { worker: { id: 1 }, isMaster: false },
-      aedes: () => (broker = Aedes()),
+      aedes: {
+        Aedes: {
+          createBroker: async () => {
+            broker = await Aedes.createBroker();
+            brokerReady(broker);
+            return broker;
+          },
+        },
+      },
       net: { createServer: () => listener },
       http: { createServer: () => listener },
       'websocket-stream': { createServer() {} },
@@ -43,6 +53,9 @@ describe('broker publish authorization', () => {
       console: { log() {}, error() {} },
       Buffer,
     });
+    await ready;
+    // index.js installs its hooks right after createBroker resolves
+    await new Promise((resolve) => setImmediate(resolve));
     errors = [];
     broker.on('clientError', (client, error) => errors.push(error));
     server = createServer(broker.handle);
