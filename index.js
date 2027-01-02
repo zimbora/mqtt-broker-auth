@@ -7,7 +7,6 @@ const { cpus } = require('os')
 var config = require('./config');
 var auth = require('./src/auth/auth.js');
 var kafka = require('./src/kafka/kafka.js');
-const { markDropped, installPublishDrop } = require('./src/mqtt/drop-unauthorized.js');
 //var device = require('./src/device/device.js');
 
 // websocket
@@ -129,12 +128,21 @@ async function startAedes(){
     }
   }
 
-  installPublishDrop(aedes)
+  // Check permissions at publish time so denied messages still complete MQTT acknowledgments.
+  const publish = aedes.publish.bind(aedes);
+  aedes.authorizePublish = (client, packet, callback) => {
+    if (!client)
+      return callback(new Error('You are not authorized to publish on this message topic.'));
+    return callback(null);
+  }
 
-  // authorizing client to publish on a message topic
-  aedes.authorizePublish = async (client, packet, callback) => {
+  aedes.publish = async (packet, client, callback) => {
+    // Broker-generated messages use the publish(packet, callback) overload.
+    if (!client || typeof client === 'function')
+      return publish(packet, client, callback);
+
     if (packet.topic.startsWith("$SYS")) {
-      return callback(new Error("$SYS" + ' topic is reserved'))
+      return callback(null);
     }
 
     const clientId = client?.id;
@@ -142,19 +150,24 @@ async function startAedes(){
     const pwd = client?._parser?.settings?.password?.toString();
 
     if(!clientId || !user || !pwd)
-      return callback(new Error('You are not authorized to publish on this message topic.'));
-
-    let authorized = await auth.checkPublishAuthorization(clientId,user,pwd,packet.topic)
-    if(authorized){
       return callback(null);
-    }else{
-      console.log(`${client.id} not authorized to publish on topic: ${packet.topic}`);
-      // drop the message but keep the client connected
-      markDropped(packet);
+
+    let authorized;
+    try {
+      authorized = await auth.checkPublishAuthorization(clientId,user,pwd,packet.topic);
+    } catch (error) {
+      console.error('Publish authorization failed:', error);
       return callback(null);
     }
-    
+    if(authorized){
+      return publish(packet, client, callback);
+    }else{
+      console.log(`${client.id} not authorized to publish on topic: ${packet.topic}`);
+      return callback(null);
+    }
   }
+
+  aedes.authorizeForward = (client, packet) => client.closed ? null : packet;
 
   // emitted when a client connects to the broker
   aedes.on('client', function (client) {
